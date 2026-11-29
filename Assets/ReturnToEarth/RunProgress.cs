@@ -1,11 +1,28 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace ReturnToEarth
 {
     internal static class RunProgress
     {
-        public const string SurveyScene = "Assets/Scenes/ReturnToEarth";
-        public const string OutpostScene = "Assets/Scenes/ReturnToEarthOutpost";
+        public const string SurveyScene = "Assets/Scenes/ReturnToEarth.unity";
+        public const string OutpostScene = "Assets/Scenes/ReturnToEarthOutpost.unity";
+
+        public static bool TryLoadScene(string path)
+        {
+            int buildIndex = SceneUtility.GetBuildIndexByScenePath(path);
+            if (buildIndex >= 0)
+                return SceneManager.LoadSceneAsync(buildIndex) != null;
+
+#if UNITY_EDITOR
+            if (UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEditor.SceneAsset>(path) != null)
+                return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
+                    path, new LoadSceneParameters(LoadSceneMode.Single)) != null;
+#endif
+
+            Debug.LogError($"Cannot load '{path}'. Enable it in the active Build Profile scene list.");
+            return false;
+        }
 
         public static SalvageEconomy Economy { get; private set; } = new SalvageEconomy();
         public static int Trips { get; private set; }

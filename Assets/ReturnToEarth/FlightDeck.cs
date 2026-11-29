@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace ReturnToEarth
@@ -9,16 +8,12 @@ namespace ReturnToEarth
     internal sealed class FlightDeck : MonoBehaviour
     {
         private enum Page { Cargo, Build, Equipment, Navigation, Station, Recipes }
-        [SerializeField] private EventSystem events;
-        [SerializeField] private GraphicRaycaster raycaster;
         [SerializeField] private GameObject bar, window, ending;
-        [SerializeField] private Text destination, notice, title, pageNumber, empty;
+        [SerializeField] private Text destination, notice, title, pageNumber, empty, targetHint;
         [SerializeField] private Text[] names, notes;
         [SerializeField] private Button[] rows;
         [SerializeField] private Button previous, next, previousPlanet, nextPlanet;
-        private readonly List<RaycastResult> hits = new List<RaycastResult>();
         private readonly List<Entry> entries = new List<Entry>();
-        private PointerEventData pointer;
         private OutpostGame game;
         private SalvageEconomy sim;
         private Page page;
@@ -26,6 +21,7 @@ namespace ReturnToEarth
         private float refreshTime, noticeTime;
         private string hint = "";
         public bool WindowOpen => window.activeSelf;
+        public bool ControlsOpen => bar.activeSelf || WindowOpen;
 
         private sealed class Entry
         {
@@ -34,20 +30,21 @@ namespace ReturnToEarth
         }
         public void Initialize(OutpostGame controller, SalvageEconomy run)
         {
-            game = controller; sim = run; pointer = new PointerEventData(events);
+            game = controller; sim = run;
             Debug.Assert(rows.Length == names.Length && rows.Length == notes.Length && rows.Length > 0, this);
             Close(); Refresh(1);
         }
-        public bool OverUI(Vector2 position)
+        public void Aim(string value)
         {
-            pointer.position = position; hits.Clear(); raycaster.Raycast(pointer, hits); return hits.Count > 0;
+            if (targetHint.text != value) targetHint.text = value;
         }
         public void Hint(string value) { hint = value; notice.text = value; noticeTime = 0; }
         public void Notify(string value) { notice.text = value; noticeTime = 2.5f; }
-        public void Close() { window.SetActive(false); Hint(""); }
+        public void Close() { bar.SetActive(false); window.SetActive(false); Hint(""); }
+        public void OpenConsole() => bar.SetActive(true);
         public void Open(int index)
         {
-            game.Cancel(); page = (Page)index; sheet = 0; window.SetActive(true); Draw();
+            page = (Page)index; sheet = 0; window.SetActive(true); Draw();
         }
         public void Inspect(int slot) { station = slot; Open((int)Page.Station); }
         public void Turn(int delta) { sheet += delta; Draw(); }
@@ -59,7 +56,7 @@ namespace ReturnToEarth
             entries[index].Select?.Invoke();
             if (WindowOpen) Draw();
         }
-        public void ShowEnding() { Close(); bar.SetActive(false); notice.text = ""; ending.SetActive(true); }
+        public void ShowEnding() { Close(); ending.SetActive(true); }
         public void Refresh(float dt)
         {
             if (noticeTime > 0 && (noticeTime -= dt) <= 0) notice.text = hint;

@@ -8,6 +8,7 @@ namespace ReturnToEarth
     {
         [SerializeField] private Transform world, operatorRoot, shadow, terrain;
         [SerializeField] private Transform leftBoot, rightBoot;
+        [SerializeField] private GameObject handVacuum;
         [SerializeField] private Transform[] rigs, intakes, scouts, props;
         [SerializeField] private Mesh[] scrapMeshes;
         private int activeCount;
@@ -23,7 +24,6 @@ namespace ReturnToEarth
         private SalvageEconomy economy;
         private Gear gear;
         private float power, speed;
-        private Vector3 facing;
         private float stridePhase, strideAngle;
         private float ground, elapsed, contactUntil;
         private static readonly Color[] Crust = {
@@ -54,10 +54,10 @@ namespace ReturnToEarth
             var tint = new MaterialPropertyBlock();
             tint.SetVector("_SurveyTint", Crust[planet - 1]);
             terrain.GetComponent<MeshRenderer>().SetPropertyBlock(tint);
-            facing = operatorRoot.forward;
             operatorRoot.localPosition = new Vector3(0, 11.04f + (ToolIndex == 3 ? .45f : 0), 0);
             shadow.localScale = new Vector3(.43f, 1, .49f) * (1 + .22f * ToolIndex);
             for (int i = 0; i < rigs.Length; i++) rigs[i].gameObject.SetActive(i == ToolIndex);
+            handVacuum.SetActive(ToolIndex == 0);
             activeCount = Catalog.Population[planet - 1];
             Debug.Assert(props.Length >= activeCount, this);
             ids = new int[activeCount];
@@ -96,22 +96,20 @@ namespace ReturnToEarth
             UpdateScouts();
         }
 
-        public void Advance(Vector2 input, float dt)
+        public void Advance(Vector3 move, float dt)
         {
             TimeLeft = Mathf.Max(0, TimeLeft - dt);
             elapsed += dt;
             if (elapsed > contactUntil) Contact = "";
-            Vector3 move = new Vector3(input.x, 0, input.y);
-            if (move.sqrMagnitude > .0001f)
+            float distance = move.magnitude * speed * dt;
+            if (distance > 0)
             {
-                facing = move.normalized;
-                operatorRoot.rotation = Quaternion.LookRotation(facing);
-                Vector3 axis = Vector3.Cross(Vector3.up, facing);
-                world.rotation = Quaternion.AngleAxis(-move.magnitude * speed * dt / ground * Mathf.Rad2Deg, axis) * world.rotation;
+                Vector3 axis = Vector3.Cross(Vector3.up, move.normalized);
+                world.rotation = Quaternion.AngleAxis(-distance / ground * Mathf.Rad2Deg, axis) * world.rotation;
             }
             if (ToolIndex == 0)
             {
-                stridePhase += move.magnitude * speed * dt * 3.1f;
+                stridePhase += distance * 3.1f;
                 float stride = move.magnitude * Mathf.Sin(stridePhase) * 24;
                 strideAngle = Mathf.MoveTowards(strideAngle, stride, dt * 360);
                 leftBoot.localRotation = Quaternion.Euler(strideAngle, 0, 0);
@@ -120,7 +118,7 @@ namespace ReturnToEarth
             Vector3 inlet = intakes[ToolIndex].position;
             UpdateScouts();
             Vector3 foot = world.InverseTransformPoint(Vector3.up * 11);
-            Vector3 localFacing = world.InverseTransformDirection(facing);
+            Vector3 localFacing = world.InverseTransformDirection(operatorRoot.forward);
             Vector3 localUp = world.InverseTransformDirection(Vector3.up);
             float halfAngle = Mathf.Cos(gear.Angle * .5f * Mathf.Deg2Rad);
             float rangeSquared = gear.Range * gear.Range;

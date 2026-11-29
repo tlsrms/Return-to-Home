@@ -1,6 +1,5 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.SceneManagement;
 
 namespace ReturnToEarth
 {
@@ -8,7 +7,8 @@ namespace ReturnToEarth
     {
         [SerializeField] private PlanetSurvey survey;
         [SerializeField] private SurveyInstruments hud;
-        [SerializeField] private Camera view;
+        [SerializeField] private FirstPersonView player;
+        [SerializeField] private RectTransform returnButton;
         [SerializeField] private AudioSource audioSource;
         [SerializeField] private AudioClip chime;
 
@@ -16,7 +16,7 @@ namespace ReturnToEarth
 
         private void Start()
         {
-            if (survey == null || hud == null || view == null || audioSource == null || chime == null)
+            if (!survey || !hud || !player || !returnButton || !audioSource || !chime)
             {
                 Debug.LogError("The survey scene is missing a controller reference.", this);
                 enabled = false;
@@ -25,27 +25,25 @@ namespace ReturnToEarth
 
             survey.Depart(RunProgress.Economy, RunProgress.StartTrip());
             hud.Refresh(survey);
-            Frame();
+            player.Capture(true);
         }
-
-        private void Frame() => view.orthographicSize = Mathf.Max(4.55f, 4.2f / view.aspect) + .52f * survey.ToolIndex;
 
         private void Update()
         {
             float dt = Time.deltaTime;
-            Frame();
             RunProgress.Advance(dt);
 
             Keyboard keys = Keyboard.current;
-            Vector2 move = Vector2.zero;
-            if (keys != null)
+            Mouse mouse = Mouse.current;
+            if (keys?.escapeKey.wasPressedThisFrame == true) player.Capture(false);
+            else if (!player.Captured && mouse != null && mouse.leftButton.wasPressedThisFrame &&
+                !RectTransformUtility.RectangleContainsScreenPoint(returnButton, mouse.position.ReadValue()))
             {
-                move.x = keys.dKey.ReadValue() - keys.aKey.ReadValue();
-                move.y = keys.wKey.ReadValue() - keys.sKey.ReadValue();
+                player.Capture(true);
             }
 
             int before = survey.Load.Count;
-            survey.Advance(Vector2.ClampMagnitude(move, 1), dt);
+            survey.Advance(player.ReadWalk(), dt);
             if (survey.Load.Count > before)
             {
                 audioSource.pitch = 1 + Mathf.Min(.65f, survey.Load.Load * .1f);
@@ -69,9 +67,10 @@ namespace ReturnToEarth
         public void ReturnToShip()
         {
             if (!isActiveAndEnabled || survey.Load == null) return;
+            if (!RunProgress.TryLoadScene(RunProgress.OutpostScene)) return;
             enabled = false;
+            player.Capture(false);
             RunProgress.Unload(survey.Load);
-            SceneManager.LoadScene(RunProgress.OutpostScene);
         }
     }
 }

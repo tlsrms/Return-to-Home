@@ -4,16 +4,17 @@ namespace ReturnToEarth
 {
     internal sealed class OutpostView : MonoBehaviour
     {
-        private const float Pitch = 1.85f;
+        private const float Pitch = 2.35f;
+        private const float BeltHeight = .014f;
         private const int SegmentCount = 4;
 
         [SerializeField] private Transform[] stations, belts, carriers;
-        [SerializeField] private Transform selection, lander;
+        [SerializeField] private Transform selection;
+        [SerializeField] private BoxCollider floor;
 
         private SalvageEconomy economy;
         private Vector3[][] paths;
 
-        public Transform Lander => lander;
         private static Vector3 Cell(int x, int z) => new Vector3((x - 2) * Pitch, 0, (z - 1.5f) * Pitch);
 
         public void Initialize(SalvageEconomy runEconomy)
@@ -44,8 +45,8 @@ namespace ReturnToEarth
                 belts[i].gameObject.SetActive(belt.Connected);
                 carriers[i].gameObject.SetActive(false);
                 if (!belt.Connected) continue;
-                Vector3 a = stations[(int)belt.From].localPosition + Vector3.up * .09f;
-                Vector3 b = stations[(int)belt.To].localPosition + Vector3.up * .09f;
+                Vector3 a = stations[(int)belt.From].localPosition + Vector3.up * BeltHeight;
+                Vector3 b = stations[(int)belt.To].localPosition + Vector3.up * BeltHeight;
                 // Run long spans down the aisles so moving a machine cannot bury a belt under another one.
                 float side = a.x < b.x ? 1 : -1, end = a.z < b.z ? -1 : 1;
                 Vector3 p = a + Vector3.right * side * (Pitch * .5f - (i % 6) * .018f);
@@ -68,9 +69,10 @@ namespace ReturnToEarth
                     segment.localScale = new Vector3(1, 1, delta.magnitude + .08f);
                 }
             }
+            Physics.SyncTransforms();
         }
 
-        public void Animate(float dt, float sinceTick)
+        public void Animate(float sinceTick)
         {
             for (int i = 0; i < belts.Length; i++)
             {
@@ -102,24 +104,33 @@ namespace ReturnToEarth
             if (x >= 0) selection.localPosition = Cell(x, z);
         }
 
-        public bool Pick(Camera camera, Vector2 mouse, out int x, out int z)
+        public bool RoomForStation(int slot, int x, int z, Bounds player)
         {
-            Ray ray = camera.ScreenPointToRay(mouse);
-            if (Physics.Raycast(ray, out RaycastHit hit, 80))
+            BoxCollider station = stations[slot].GetComponent<BoxCollider>();
+            Bounds destination = new Bounds(transform.TransformPoint(Cell(x, z)) + station.center, station.size);
+            return !destination.Intersects(player);
+        }
+
+        public bool Pick(RaycastHit hit, out int x, out int z)
+        {
+            if (hit.collider == floor)
             {
-                for (int i = 0; i < stations.Length; i++)
-                    if (hit.transform == stations[i])
-                    {
-                        x = economy.Machines[i].X; z = economy.Machines[i].Z;
-                        return true;
-                    }
+                Vector3 point = transform.InverseTransformPoint(hit.point);
+                x = Mathf.RoundToInt(point.x / Pitch + 2);
+                z = Mathf.RoundToInt(point.z / Pitch + 1.5f);
+                return x >= 0 && x < SalvageEconomy.Width && z >= 0 && z < SalvageEconomy.Depth;
             }
+
+            for (int i = 0; i < stations.Length; i++)
+            {
+                if (hit.transform != stations[i]) continue;
+                x = economy.Machines[i].X;
+                z = economy.Machines[i].Z;
+                return true;
+            }
+
             x = z = -1;
-            if (!new Plane(Vector3.up, Vector3.zero).Raycast(ray, out float distance)) return false;
-            Vector3 point = ray.GetPoint(distance);
-            x = Mathf.RoundToInt(point.x / Pitch + 2);
-            z = Mathf.RoundToInt(point.z / Pitch + 1.5f);
-            return x >= 0 && x < SalvageEconomy.Width && z >= 0 && z < SalvageEconomy.Depth;
+            return false;
         }
     }
 }
