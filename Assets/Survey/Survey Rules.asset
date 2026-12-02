@@ -1,0 +1,115 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f65aed0f51cd8934e9de0d31d603d8a4, type: 3}
+  m_Name: Survey Rules
+  m_EditorClassIdentifier: Assembly-CSharp::ReturnToHome.SurveyRules
+  tools:
+  - radius: 1.4
+    depth: 0.28
+    reach: 9
+    cargo: 65
+    speed: 5
+  - radius: 7
+    depth: 2
+    reach: 18
+    cargo: 1400
+    speed: 10
+  - radius: 14
+    depth: 5
+    reach: 32
+    cargo: 18000
+    speed: 13
+  - radius: 28
+    depth: 10
+    reach: 80
+    cargo: 150000
+    speed: 24
+  coreRadius: 24
+  referenceBoundaries:
+  - 298
+  - 217
+  - 126
+  tutorialReduction: 60
+  density:
+  - 1
+  - 1.5
+  - 2.2
+  - 3
+  unitPrice:
+  - 1
+  - 2
+  - 4
+  - 8
+  floorCost:
+  - 0
+  - 1200
+  - 22000
+  - 320000
+  partsPerVolume:
+  - 0.035
+  - 0.003
+  - 0.00024
+  - 0.00008
+  beltRate: 32
+  upgradeCost: 70
+  floorSpacing: 10
+  deckHalfWidth: 26
+  debugUnlimitedResources: 1
+  assembly:
+  - facility: 4
+    layer: 0
+    part: 2
+    count: 2
+  - facility: 2
+    layer: 0
+    part: 0
+    count: 3
+  - facility: 3
+    layer: 0
+    part: 1
+    count: 4
+  - facility: 5
+    layer: 0
+    part: 1
+    count: 4
+  - facility: 6
+    layer: 0
+    part: 2
+    count: 7
+  - facility: 7
+    layer: 0
+    part: 0
+    count: 9
+  - facility: 8
+    layer: 0
+    part: 1
+    count: 5
+  - facility: 9
+    layer: 0
+    part: 0
+    count: 6
+  - facility: 10
+    layer: 1
+    part: 2
+    count: 3
+  - facility: 11
+    layer: 1
+    part: 1
+    count: 8
+  - facility: 12
+    layer: 1
+    part: 0
+    count: 11
+  - facility: 13
+    layer: 1
+    part: 2
+    count: 6
